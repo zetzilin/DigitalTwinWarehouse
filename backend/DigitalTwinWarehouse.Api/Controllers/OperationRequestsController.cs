@@ -3,6 +3,7 @@ using DigitalTwinWarehouse.Api.Contracts.Operations;
 using DigitalTwinWarehouse.Api.Domain.Operations;
 using Microsoft.AspNetCore.Mvc;
 using DigitalTwinWarehouse.Api.Services.Operations;
+using DigitalTwinWarehouse.Api.Infrastructure.Persistence;
 
 namespace DigitalTwinWarehouse.Api.Controllers;
 
@@ -12,13 +13,15 @@ public sealed class OperationRequestsController : ControllerBase
 {
     private const string WarehouseId = "WH-001";
     private const long CurrentWarehouseVersion = 1;
-
+    private readonly WarehouseDbContext _db;
     private readonly InMemoryOperationRequestStore _requestStore;
 
     public OperationRequestsController(
+        WarehouseDbContext db,
         InMemoryOperationRequestStore requestStore
     )
     {
+        _db = db;
         _requestStore = requestStore;
     }
 

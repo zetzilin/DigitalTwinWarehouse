@@ -22,6 +22,118 @@ namespace DigitalTwinWarehouse.Api.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("DigitalTwinWarehouse.Api.Domain.Operations.OperationRequest", b =>
+                {
+                    b.Property<string>("RequestId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("request_id");
+
+                    b.Property<DateTimeOffset?>("AppliedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("applied_at");
+
+                    b.Property<string>("BoxId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("box_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text")
+                        .HasColumnName("description");
+
+                    b.Property<string>("DisplayName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("display_name");
+
+                    b.Property<long>("ExpectedWarehouseVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("expected_warehouse_version");
+
+                    b.Property<string>("FromSlotId")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("from_slot_id");
+
+                    b.Property<Guid>("IdempotencyKey")
+                        .HasColumnType("uuid")
+                        .HasColumnName("idempotency_key");
+
+                    b.Property<string>("OperationType")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("operation_type");
+
+                    b.Property<int?>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<string>("Reason")
+                        .HasColumnType("text")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("RejectionReason")
+                        .HasColumnType("text")
+                        .HasColumnName("rejection_reason");
+
+                    b.Property<string>("RequestedBy")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("requested_by");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reviewed_at");
+
+                    b.Property<string>("ReviewedBy")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("reviewed_by");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("ToSlotId")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("to_slot_id");
+
+                    b.Property<string>("WarehouseId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("warehouse_id");
+
+                    b.HasKey("RequestId");
+
+                    b.HasIndex("FromSlotId");
+
+                    b.HasIndex("ToSlotId");
+
+                    b.HasIndex("RequestedBy", "IdempotencyKey")
+                        .IsUnique();
+
+                    b.HasIndex("WarehouseId", "BoxId")
+                        .IsUnique()
+                        .HasFilter("status IN ('PendingApproval', 'Approved', 'Applying')");
+
+                    b.ToTable("operation_requests", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_operation_requests_quantity", "(operation_type = 'Inbound' AND quantity IS NOT NULL AND quantity > 0) OR (operation_type IN ('Move', 'Outbound') AND quantity IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("DigitalTwinWarehouse.Api.Domain.Warehouses.Box", b =>
                 {
                     b.Property<string>("BoxId")
@@ -217,6 +329,25 @@ namespace DigitalTwinWarehouse.Api.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("warehouse_groups", (string)null);
+                });
+
+            modelBuilder.Entity("DigitalTwinWarehouse.Api.Domain.Operations.OperationRequest", b =>
+                {
+                    b.HasOne("DigitalTwinWarehouse.Api.Domain.Warehouses.Slot", null)
+                        .WithMany()
+                        .HasForeignKey("FromSlotId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DigitalTwinWarehouse.Api.Domain.Warehouses.Slot", null)
+                        .WithMany()
+                        .HasForeignKey("ToSlotId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DigitalTwinWarehouse.Api.Domain.Warehouses.Warehouse", null)
+                        .WithMany()
+                        .HasForeignKey("WarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("DigitalTwinWarehouse.Api.Domain.Warehouses.Box", b =>
