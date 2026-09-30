@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using DigitalTwinWarehouse.Api.Services.Operations;
 using DigitalTwinWarehouse.Api.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using DigitalTwinWarehouse.Api.Infrastructure.Persistence.Seeding;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -35,6 +36,19 @@ builder.Services.AddOpenApi();
 builder.Services.AddSingleton<InMemoryOperationRequestStore>();
 
 var app = builder.Build();
+
+if (app.Configuration.GetValue<bool>("SeedLayout"))
+{
+    using var scope = app.Services.CreateScope();
+
+    var db = scope.ServiceProvider
+        .GetRequiredService<WarehouseDbContext>();
+
+    await WarehouseLayoutSeeder.SeedAsync(db);
+
+    Console.WriteLine("Warehouse layout seed completed.");
+    return;
+}
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

@@ -12,7 +12,16 @@ public sealed class WarehouseDbContext : DbContext
     }
 
     public DbSet<Warehouse> Warehouses =>
-        Set<Warehouse>();
+    Set<Warehouse>();
+
+    public DbSet<WarehouseGroup> WarehouseGroups =>
+        Set<WarehouseGroup>();
+
+    public DbSet<Rack> Racks =>
+        Set<Rack>();
+
+    public DbSet<Slot> Slots =>
+        Set<Slot>();
 
     protected override void OnModelCreating(
         ModelBuilder modelBuilder
