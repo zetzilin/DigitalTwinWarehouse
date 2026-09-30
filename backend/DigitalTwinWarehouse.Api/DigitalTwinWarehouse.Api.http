@@ -1,0 +1,14 @@
+@HostAddress = http://localhost:5107
+@WarehouseId = WH-001
+
+### 获取固定共享仓库快照
+GET {{HostAddress}}/warehouses/{{WarehouseId}}/snapshot
+Accept: application/json
+
+### 测试不存在的仓库
+GET {{HostAddress}}/warehouses/NOT-FOUND/snapshot
+Accept: application/json
+
+### 查看自动生成的 OpenAPI 合同
+GET {{HostAddress}}/openapi/v1.json
+Accept: application/json

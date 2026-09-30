@@ -40,3 +40,8 @@ sysinfo.txt
 # Unity scene recovery files
 /Assets/_Recovery/
 /Assets/_Recovery.meta
+
+# .NET build outputs
+[Bb]in/
+# The ASP.NET Core project file is source, not a Unity-generated project file.
+!/backend/DigitalTwinWarehouse.Api/DigitalTwinWarehouse.Api.csproj
