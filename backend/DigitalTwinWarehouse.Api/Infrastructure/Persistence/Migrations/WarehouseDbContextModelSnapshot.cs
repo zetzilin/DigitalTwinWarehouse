@@ -22,6 +22,70 @@ namespace DigitalTwinWarehouse.Api.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("DigitalTwinWarehouse.Api.Domain.Warehouses.Box", b =>
+                {
+                    b.Property<string>("BoxId")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("box_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CurrentSlotId")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("current_slot_id");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text")
+                        .HasColumnName("description");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("display_name");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.Property<string>("WarehouseId")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("warehouse_id");
+
+                    b.HasKey("BoxId");
+
+                    b.HasIndex("CurrentSlotId")
+                        .IsUnique();
+
+                    b.HasIndex("WarehouseId");
+
+                    b.ToTable("boxes", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_boxes_quantity", "quantity >= 0");
+                        });
+                });
+
             modelBuilder.Entity("DigitalTwinWarehouse.Api.Domain.Warehouses.Rack", b =>
                 {
                     b.Property<string>("RackId")
@@ -153,6 +217,20 @@ namespace DigitalTwinWarehouse.Api.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("warehouse_groups", (string)null);
+                });
+
+            modelBuilder.Entity("DigitalTwinWarehouse.Api.Domain.Warehouses.Box", b =>
+                {
+                    b.HasOne("DigitalTwinWarehouse.Api.Domain.Warehouses.Slot", null)
+                        .WithMany()
+                        .HasForeignKey("CurrentSlotId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DigitalTwinWarehouse.Api.Domain.Warehouses.Warehouse", null)
+                        .WithMany()
+                        .HasForeignKey("WarehouseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("DigitalTwinWarehouse.Api.Domain.Warehouses.Rack", b =>

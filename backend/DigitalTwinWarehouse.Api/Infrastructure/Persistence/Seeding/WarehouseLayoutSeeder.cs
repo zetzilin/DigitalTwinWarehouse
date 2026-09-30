@@ -120,5 +120,27 @@ public static class WarehouseLayoutSeeder
         }
 
         await db.SaveChangesAsync(cancellationToken);
+
+                if (!await db.Boxes.AnyAsync(
+                box => box.BoxId == "BOX-000002",
+                cancellationToken))
+        {
+            var now = DateTimeOffset.UtcNow;
+
+            db.Boxes.Add(new Box
+            {
+                BoxId = "BOX-000002",
+                WarehouseId = warehouseId,
+                CurrentSlotId = "G3-R05-L03-P02",
+                DisplayName = "Test Box 2",
+                Quantity = 10,
+                Status = BoxStatus.Stored,
+                Version = 1,
+                CreatedAt = now,
+                UpdatedAt = now
+            });
+
+            await db.SaveChangesAsync(cancellationToken);
+        }
     }
 }

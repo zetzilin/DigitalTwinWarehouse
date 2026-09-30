@@ -12,7 +12,8 @@ public sealed record WarehouseSnapshotResponse(
 
 public sealed record WarehouseBoxResponse(
     string BoxId,
-    string CurrentSlotId,
+    string? CurrentSlotId,
     string DisplayName,
-    string Status
+    string Status,
+    int Quantity
 );

@@ -23,6 +23,9 @@ public sealed class WarehouseDbContext : DbContext
     public DbSet<Slot> Slots =>
         Set<Slot>();
 
+    public DbSet<Box> Boxes =>
+        Set<Box>();
+
     protected override void OnModelCreating(
         ModelBuilder modelBuilder
     )

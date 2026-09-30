@@ -1,8 +1,9 @@
 using DigitalTwinWarehouse.Api.Contracts.Common;
 using DigitalTwinWarehouse.Api.Contracts.Warehouses;
-using Microsoft.AspNetCore.Mvc;
-using DigitalTwinWarehouse.Api.Contracts.Operations;
+using DigitalTwinWarehouse.Api.Infrastructure.Persistence;
 using DigitalTwinWarehouse.Api.Services.Operations;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace DigitalTwinWarehouse.Api.Controllers;
 
@@ -12,65 +13,72 @@ public sealed class WarehouseSnapshotsController : ControllerBase
 {
     private const string WarehouseId = "WH-001";
 
+    private readonly WarehouseDbContext _db;
     private readonly InMemoryOperationRequestStore _requestStore;
 
     public WarehouseSnapshotsController(
-        InMemoryOperationRequestStore requestStore
-    )
+        WarehouseDbContext db,
+        InMemoryOperationRequestStore requestStore)
     {
+        _db = db;
         _requestStore = requestStore;
     }
 
     [HttpGet]
     [ProducesResponseType<WarehouseSnapshotResponse>(
-        StatusCodes.Status200OK
-    )]
+        StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(
-        StatusCodes.Status404NotFound
-    )]
-    public ActionResult<WarehouseSnapshotResponse> GetSnapshot(
-        string warehouseId
-    )
+        StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<WarehouseSnapshotResponse>> GetSnapshot(
+        string warehouseId,
+        CancellationToken cancellationToken)
     {
-        if (!string.Equals(
+        var warehouse =
+            string.Equals(
                 warehouseId,
                 WarehouseId,
-                StringComparison.OrdinalIgnoreCase
-            ))
+                StringComparison.OrdinalIgnoreCase)
+                ? await _db.Warehouses
+                    .AsNoTracking()
+                    .SingleOrDefaultAsync(
+                        item => item.WarehouseId == WarehouseId,
+                        cancellationToken)
+                : null;
+
+        if (warehouse is null)
         {
-            return NotFound(
-                new ApiErrorResponse
-                {
-                    Code = "WAREHOUSE_NOT_FOUND",
-                    Status = StatusCodes.Status404NotFound,
-                    Title = "Warehouse not found.",
-                    Detail =
-                        $"Warehouse '{warehouseId}' was not found."
-                }
-            );
+            return NotFound(new ApiErrorResponse
+            {
+                Code = "WAREHOUSE_NOT_FOUND",
+                Status = StatusCodes.Status404NotFound,
+                Title = "Warehouse not found.",
+                Detail = $"Warehouse '{warehouseId}' was not found."
+            });
         }
 
-        WarehouseBoxResponse[] boxes =
-        [
-            new(
-                "BOX-000002",
-                "G3-R05-L03-P02",
-                "Test Box 2",
-                "Stored"
-            )
-        ];
+        var storedBoxes = await _db.Boxes
+            .AsNoTracking()
+            .Where(box => box.WarehouseId == WarehouseId)
+            .OrderBy(box => box.BoxId)
+            .ToListAsync(cancellationToken);
+
+        var boxes = storedBoxes
+            .Select(box => new WarehouseBoxResponse(
+                box.BoxId,
+                box.CurrentSlotId,
+                box.DisplayName,
+                box.Status.ToString(),
+                box.Quantity))
+            .ToArray();
 
         var pendingOperations =
             _requestStore.GetPendingForWarehouse(WarehouseId);
 
-        return Ok(
-            new WarehouseSnapshotResponse(
-                WarehouseId,
-                1,
-                DateTimeOffset.UtcNow,
-                boxes,
-                pendingOperations
-            )
-        );
+        return Ok(new WarehouseSnapshotResponse(
+            warehouse.WarehouseId,
+            warehouse.StateVersion,
+            DateTimeOffset.UtcNow,
+            boxes,
+            pendingOperations));
     }
 }
