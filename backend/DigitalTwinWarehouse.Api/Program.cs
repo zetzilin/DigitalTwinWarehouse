@@ -1,5 +1,4 @@
 using System.Text.Json.Serialization;
-using DigitalTwinWarehouse.Api.Services.Operations;
 using DigitalTwinWarehouse.Api.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using DigitalTwinWarehouse.Api.Infrastructure.Persistence.Seeding;
@@ -32,8 +31,6 @@ builder.Services.AddDbContext<WarehouseDbContext>(
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
-
-builder.Services.AddSingleton<InMemoryOperationRequestStore>();
 
 var app = builder.Build();
 

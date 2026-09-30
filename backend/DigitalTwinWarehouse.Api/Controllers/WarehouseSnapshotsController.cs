@@ -4,6 +4,7 @@ using DigitalTwinWarehouse.Api.Infrastructure.Persistence;
 using DigitalTwinWarehouse.Api.Services.Operations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using DigitalTwinWarehouse.Api.Domain.Operations;
 
 namespace DigitalTwinWarehouse.Api.Controllers;
 
@@ -14,14 +15,10 @@ public sealed class WarehouseSnapshotsController : ControllerBase
     private const string WarehouseId = "WH-001";
 
     private readonly WarehouseDbContext _db;
-    private readonly InMemoryOperationRequestStore _requestStore;
 
-    public WarehouseSnapshotsController(
-        WarehouseDbContext db,
-        InMemoryOperationRequestStore requestStore)
+    public WarehouseSnapshotsController(WarehouseDbContext db)
     {
         _db = db;
-        _requestStore = requestStore;
     }
 
     [HttpGet]
@@ -71,8 +68,16 @@ public sealed class WarehouseSnapshotsController : ControllerBase
                 box.Quantity))
             .ToArray();
 
-        var pendingOperations =
-            _requestStore.GetPendingForWarehouse(WarehouseId);
+        var pendingEntities = await _db.OperationRequests
+            .AsNoTracking()
+            .Where(item => item.WarehouseId == WarehouseId &&
+                        item.Status == OperationRequestStatus.PendingApproval)
+            .OrderBy(item => item.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+        var pendingOperations = pendingEntities
+            .Select(OperationRequestMapper.ToResponse)
+            .ToArray();
 
         return Ok(new WarehouseSnapshotResponse(
             warehouse.WarehouseId,
