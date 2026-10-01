@@ -20,5 +20,6 @@ public sealed record OperationRequestResponse(
     DateTimeOffset? ReviewedAt,
     DateTimeOffset? AppliedAt,
     long ExpectedWarehouseVersion,
-    int? Quantity = null
+    int? Quantity = null,
+    string? FailureReason = null
 );

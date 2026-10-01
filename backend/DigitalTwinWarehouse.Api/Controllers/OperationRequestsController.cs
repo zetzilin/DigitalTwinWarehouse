@@ -450,15 +450,33 @@ public sealed class OperationRequestsController : ControllerBase
                 );
             }
 
+            async Task<ObjectResult> FailApplyAsync(
+                string code,
+                string title,
+                string detail)
+            {
+                request.Status = OperationRequestStatus.Failed;
+                request.FailureReason = detail;
+
+                await _db.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+
+                return CreateError(
+                    StatusCodes.Status409Conflict,
+                    code,
+                    title,
+                    detail
+                );
+            }
+
             if (request.OperationType != OperationType.Move ||
                 request.FromSlotId is null ||
                 request.ToSlotId is null)
             {
-                return CreateError(
-                    StatusCodes.Status409Conflict,
+                return await FailApplyAsync(
                     "OPERATION_NOT_SUPPORTED",
-                    "This operation cannot be applied yet.",
-                    "Only complete Move requests are supported."
+                    "This operation cannot be applied.",
+                    "Only complete Move requests are currently supported."
                 );
             }
 
@@ -476,17 +494,6 @@ public sealed class OperationRequestsController : ControllerBase
                 );
             }
 
-            if (warehouse.StateVersion != request.ExpectedWarehouseVersion)
-            {
-                return CreateError(
-                    StatusCodes.Status409Conflict,
-                    "VERSION_CONFLICT",
-                    "Warehouse state has changed.",
-                    $"Expected {request.ExpectedWarehouseVersion}, " +
-                    $"but current state version is {warehouse.StateVersion}."
-                );
-            }
-
             var box = await _db.Boxes.SingleOrDefaultAsync(
                 item => item.BoxId == request.BoxId &&
                         item.WarehouseId == WarehouseId,
@@ -494,11 +501,10 @@ public sealed class OperationRequestsController : ControllerBase
 
             if (box is null)
             {
-                return CreateError(
-                    StatusCodes.Status404NotFound,
+                return await FailApplyAsync(
                     "BOX_NOT_FOUND",
                     "Box not found.",
-                    $"Box '{request.BoxId}' was not found."
+                    $"Box '{request.BoxId}' no longer exists."
                 );
             }
 
@@ -508,8 +514,7 @@ public sealed class OperationRequestsController : ControllerBase
                     request.FromSlotId,
                     StringComparison.OrdinalIgnoreCase))
             {
-                return CreateError(
-                    StatusCodes.Status409Conflict,
+                return await FailApplyAsync(
                     "SOURCE_SLOT_CHANGED",
                     "Box state has changed.",
                     "The box is no longer stored in the requested source slot."
@@ -523,11 +528,10 @@ public sealed class OperationRequestsController : ControllerBase
 
             if (targetSlot is null)
             {
-                return CreateError(
-                    StatusCodes.Status404NotFound,
+                return await FailApplyAsync(
                     "SLOT_NOT_FOUND",
                     "Target slot not found.",
-                    $"Slot '{request.ToSlotId}' was not found."
+                    $"Slot '{request.ToSlotId}' no longer exists."
                 );
             }
 
@@ -536,8 +540,7 @@ public sealed class OperationRequestsController : ControllerBase
                     item => item.CurrentSlotId == request.ToSlotId,
                     cancellationToken))
             {
-                return CreateError(
-                    StatusCodes.Status409Conflict,
+                return await FailApplyAsync(
                     "TARGET_SLOT_UNAVAILABLE",
                     "Target slot is unavailable.",
                     "The target slot is blocked or occupied."
@@ -685,17 +688,6 @@ public sealed class OperationRequestsController : ControllerBase
                 "WAREHOUSE_NOT_FOUND",
                 "Warehouse not found.",
                 $"Warehouse '{warehouseId}' was not found."
-            );
-        }
-
-        if (request.ExpectedWarehouseVersion != warehouse.StateVersion)
-        {
-            return CreateError(
-                StatusCodes.Status409Conflict,
-                "VERSION_CONFLICT",
-                "Warehouse version conflict.",
-                $"Expected version {request.ExpectedWarehouseVersion}, " +
-                $"but current version is {warehouse.StateVersion}."
             );
         }
 

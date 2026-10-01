@@ -50,6 +50,8 @@ public sealed class OperationRequestConfiguration
             .HasConversion<string>().HasMaxLength(32).IsRequired();
         builder.Property(request => request.RejectionReason)
             .HasColumnName("rejection_reason");
+        builder.Property(request => request.FailureReason)
+            .HasColumnName("failure_reason");
         builder.Property(request => request.IdempotencyKey)
             .HasColumnName("idempotency_key").HasColumnType("uuid");
         builder.Property(request => request.ExpectedWarehouseVersion)

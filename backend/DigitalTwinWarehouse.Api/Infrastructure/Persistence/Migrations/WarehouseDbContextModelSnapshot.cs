@@ -56,6 +56,10 @@ namespace DigitalTwinWarehouse.Api.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("expected_warehouse_version");
 
+                    b.Property<string>("FailureReason")
+                        .HasColumnType("text")
+                        .HasColumnName("failure_reason");
+
                     b.Property<string>("FromSlotId")
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")

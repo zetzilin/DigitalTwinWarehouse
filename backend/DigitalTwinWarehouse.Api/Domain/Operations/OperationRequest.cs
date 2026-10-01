@@ -19,6 +19,7 @@ public sealed class OperationRequest
     public string? ReviewedBy { get; set; }
     public OperationRequestStatus Status { get; set; }
     public string? RejectionReason { get; set; }
+    public string? FailureReason { get; set; }
     public Guid IdempotencyKey { get; set; }
     public long ExpectedWarehouseVersion { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
