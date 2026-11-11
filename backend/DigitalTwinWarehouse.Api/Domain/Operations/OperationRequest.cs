@@ -12,6 +12,7 @@ public sealed class OperationRequest
     // Only inbound requests specify a quantity.
     public int? Quantity { get; set; }
 
+    public string? Category { get; set; }
     public string? DisplayName { get; set; }
     public string? Description { get; set; }
     public string? Reason { get; set; }

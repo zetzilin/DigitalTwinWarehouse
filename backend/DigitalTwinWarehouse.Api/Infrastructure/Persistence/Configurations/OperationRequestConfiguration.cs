@@ -35,6 +35,8 @@ public sealed class OperationRequestConfiguration
             .HasColumnName("to_slot_id").HasMaxLength(32);
         builder.Property(request => request.Quantity)
             .HasColumnName("quantity");
+        builder.Property(request => request.Category)
+            .HasColumnName("category").HasMaxLength(100);
         builder.Property(request => request.DisplayName)
             .HasColumnName("display_name").HasMaxLength(200);
         builder.Property(request => request.Description)

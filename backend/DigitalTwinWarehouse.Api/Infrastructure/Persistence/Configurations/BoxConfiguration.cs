@@ -36,6 +36,12 @@ public sealed class BoxConfiguration : IEntityTypeConfiguration<Box>
 
         builder.Property(box => box.Description)
             .HasColumnName("description");
+        
+        builder.Property(box => box.Category)
+            .HasColumnName("category")
+            .HasMaxLength(100)
+            .HasDefaultValue("Uncategorized")
+            .IsRequired();
 
         builder.Property(box => box.Quantity)
             .HasColumnName("quantity")

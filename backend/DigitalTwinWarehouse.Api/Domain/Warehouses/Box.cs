@@ -12,6 +12,8 @@ public sealed class Box
 
     public string? Description { get; set; }
 
+    public string Category { get; set; } = "Uncategorized";
+
     public int Quantity { get; set; }
 
     public BoxStatus Status { get; set; }

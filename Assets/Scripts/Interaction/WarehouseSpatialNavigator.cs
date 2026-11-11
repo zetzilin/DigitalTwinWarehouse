@@ -72,6 +72,28 @@ public sealed class WarehouseSpatialNavigator : MonoBehaviour
             return false;
         }
 
+        foreach (ShelfGroupInfo group in
+            FindObjectsByType<ShelfGroupInfo>(
+                FindObjectsInactive.Include,
+                FindObjectsSortMode.None))
+        {
+            if (!string.Equals(
+                    group.GroupId,
+                    query,
+                    System.StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            result = new WarehouseSelection(
+                WarehouseSelectionType.Group,
+                group.GroupId,
+                group
+            );
+
+            return true;
+        }
+
         if (registry.TryGetBox(query, out BoxIdentity box))
         {
             result = new WarehouseSelection(
@@ -142,6 +164,13 @@ public sealed class WarehouseSpatialNavigator : MonoBehaviour
 
         switch (result.Type)
         {
+            case WarehouseSelectionType.Group
+                when result.Source is ShelfGroupInfo group:
+
+                selectionService.SelectGroup(group);
+                cameraController.FocusOn(group);
+                return true;
+
             case WarehouseSelectionType.Box
                 when result.Source is BoxIdentity box:
 

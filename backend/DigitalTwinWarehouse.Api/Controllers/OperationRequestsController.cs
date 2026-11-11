@@ -1,3 +1,6 @@
+using System.Security.Claims;
+using DigitalTwinWarehouse.Api.Domain.Accounts;
+using Microsoft.AspNetCore.Authorization;
 using DigitalTwinWarehouse.Api.Contracts.Common;
 using DigitalTwinWarehouse.Api.Contracts.Operations;
 using DigitalTwinWarehouse.Api.Domain.Operations;
@@ -14,12 +17,19 @@ namespace DigitalTwinWarehouse.Api.Controllers;
 [Route("warehouses/{warehouseId}/operation-requests")]
 public sealed class OperationRequestsController : ControllerBase
 {
+    private string ActorId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+
     private const string WarehouseId = "WH-001";
     private readonly WarehouseDbContext _db;
+    private readonly OperationApplyService _applyService;
 
-    public OperationRequestsController(WarehouseDbContext db)
+    public OperationRequestsController(
+        WarehouseDbContext db,
+        OperationApplyService applyService
+    )
     {
         _db = db;
+        _applyService = applyService;
     }
 
     [HttpGet]
@@ -162,6 +172,11 @@ public sealed class OperationRequestsController : ControllerBase
             );
         }
 
+        if (entity.RequestedBy != ActorId)
+        {
+            return Forbid();
+        }
+
         if (entity.Status != OperationRequestStatus.PendingApproval)
         {
             return CreateError(
@@ -197,6 +212,7 @@ public sealed class OperationRequestsController : ControllerBase
         return Ok(OperationRequestMapper.ToResponse(entity));
     }
 
+    [Authorize(Roles = WarehouseRoles.Admin)]
     [HttpPost("{requestId}/reject")]
     [ProducesResponseType<OperationRequestResponse>(
         StatusCodes.Status200OK
@@ -249,6 +265,11 @@ public sealed class OperationRequestsController : ControllerBase
             );
         }
 
+        if (entity.RequestedBy == ActorId)
+        {
+            return Forbid();
+        }
+
         if (entity.Status != OperationRequestStatus.PendingApproval)
         {
             return CreateError(
@@ -282,7 +303,7 @@ public sealed class OperationRequestsController : ControllerBase
                     .SetProperty(item => item.Status,
                         OperationRequestStatus.Rejected)
                     .SetProperty(item => item.RejectionReason, reason)
-                    .SetProperty(item => item.ReviewedBy, "ADMIN-001")
+                    .SetProperty(item => item.ReviewedBy, ActorId)
                     .SetProperty(item => item.ReviewedAt, reviewedAt),
                 cancellationToken);
 
@@ -298,12 +319,13 @@ public sealed class OperationRequestsController : ControllerBase
 
         entity.Status = OperationRequestStatus.Rejected;
         entity.RejectionReason = reason;
-        entity.ReviewedBy = "ADMIN-001";
+        entity.ReviewedBy = ActorId;
         entity.ReviewedAt = reviewedAt;
 
         return Ok(OperationRequestMapper.ToResponse(entity));
     }
 
+    [Authorize(Roles = WarehouseRoles.Admin)]
     [HttpPost("{requestId}/approve")]
     [ProducesResponseType<OperationRequestResponse>(
         StatusCodes.Status200OK
@@ -352,6 +374,11 @@ public sealed class OperationRequestsController : ControllerBase
             );
         }
 
+        if (entity.RequestedBy == ActorId)
+        {
+            return Forbid();
+        }
+
         if (entity.Status != OperationRequestStatus.PendingApproval)
         {
             return CreateError(
@@ -373,7 +400,7 @@ public sealed class OperationRequestsController : ControllerBase
                 setters => setters
                     .SetProperty(item => item.Status,
                         OperationRequestStatus.Approved)
-                    .SetProperty(item => item.ReviewedBy, "ADMIN-001")
+                    .SetProperty(item => item.ReviewedBy, ActorId)
                     .SetProperty(item => item.ReviewedAt, reviewedAt),
                 cancellationToken);
 
@@ -388,12 +415,13 @@ public sealed class OperationRequestsController : ControllerBase
         }
 
         entity.Status = OperationRequestStatus.Approved;
-        entity.ReviewedBy = "ADMIN-001";
+        entity.ReviewedBy = ActorId;
         entity.ReviewedAt = reviewedAt;
 
         return Ok(OperationRequestMapper.ToResponse(entity));
     }
 
+    [Authorize(Roles = WarehouseRoles.Admin)]
     [HttpPost("{requestId}/apply")]
     [ProducesResponseType<OperationRequestResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiErrorResponse>(StatusCodes.Status404NotFound)]
@@ -404,196 +432,28 @@ public sealed class OperationRequestsController : ControllerBase
         CancellationToken cancellationToken
     )
     {
-        if (!string.Equals(
-                warehouseId,
-                WarehouseId,
-                StringComparison.OrdinalIgnoreCase))
+        var result = await _applyService.ApplyAsync(
+            warehouseId,
+            requestId,
+            cancellationToken
+        );
+
+        if (result.Request is not null)
         {
-            return CreateError(
-                StatusCodes.Status404NotFound,
-                "WAREHOUSE_NOT_FOUND",
-                "Warehouse not found.",
-                $"Warehouse '{warehouseId}' was not found."
+            return Ok(result.Request);
+        }
+
+        var error = result.Error
+            ?? throw new InvalidOperationException(
+                "Apply service returned neither a request nor an error."
             );
-        }
 
-        var normalizedRequestId = requestId.Trim().ToUpperInvariant();
-
-        try
-        {
-            await using var transaction = await _db.Database.BeginTransactionAsync(
-                System.Data.IsolationLevel.Serializable,
-                cancellationToken);
-
-            var request = await _db.OperationRequests.SingleOrDefaultAsync(
-                item => item.WarehouseId == WarehouseId &&
-                        item.RequestId == normalizedRequestId,
-                cancellationToken);
-
-            if (request is null)
-            {
-                return CreateError(
-                    StatusCodes.Status404NotFound,
-                    "OPERATION_REQUEST_NOT_FOUND",
-                    "Operation request not found.",
-                    $"Operation request '{requestId}' was not found."
-                );
-            }
-
-            if (request.Status != OperationRequestStatus.Approved)
-            {
-                return CreateError(
-                    StatusCodes.Status409Conflict,
-                    "REQUEST_NOT_APPROVED",
-                    "Operation request is not approved.",
-                    $"Current status is {request.Status}."
-                );
-            }
-
-            async Task<ObjectResult> FailApplyAsync(
-                string code,
-                string title,
-                string detail)
-            {
-                request.Status = OperationRequestStatus.Failed;
-                request.FailureReason = detail;
-
-                await _db.SaveChangesAsync(cancellationToken);
-                await transaction.CommitAsync(cancellationToken);
-
-                return CreateError(
-                    StatusCodes.Status409Conflict,
-                    code,
-                    title,
-                    detail
-                );
-            }
-
-            if (request.OperationType != OperationType.Move ||
-                request.FromSlotId is null ||
-                request.ToSlotId is null)
-            {
-                return await FailApplyAsync(
-                    "OPERATION_NOT_SUPPORTED",
-                    "This operation cannot be applied.",
-                    "Only complete Move requests are currently supported."
-                );
-            }
-
-            var warehouse = await _db.Warehouses.SingleOrDefaultAsync(
-                item => item.WarehouseId == WarehouseId,
-                cancellationToken);
-
-            if (warehouse is null)
-            {
-                return CreateError(
-                    StatusCodes.Status404NotFound,
-                    "WAREHOUSE_NOT_FOUND",
-                    "Warehouse not found.",
-                    $"Warehouse '{warehouseId}' was not found."
-                );
-            }
-
-            var box = await _db.Boxes.SingleOrDefaultAsync(
-                item => item.BoxId == request.BoxId &&
-                        item.WarehouseId == WarehouseId,
-                cancellationToken);
-
-            if (box is null)
-            {
-                return await FailApplyAsync(
-                    "BOX_NOT_FOUND",
-                    "Box not found.",
-                    $"Box '{request.BoxId}' no longer exists."
-                );
-            }
-
-            if (box.Status != BoxStatus.Stored ||
-                !string.Equals(
-                    box.CurrentSlotId,
-                    request.FromSlotId,
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                return await FailApplyAsync(
-                    "SOURCE_SLOT_CHANGED",
-                    "Box state has changed.",
-                    "The box is no longer stored in the requested source slot."
-                );
-            }
-
-            var targetSlot = await _db.Slots.AsNoTracking()
-                .SingleOrDefaultAsync(
-                    item => item.SlotId == request.ToSlotId,
-                    cancellationToken);
-
-            if (targetSlot is null)
-            {
-                return await FailApplyAsync(
-                    "SLOT_NOT_FOUND",
-                    "Target slot not found.",
-                    $"Slot '{request.ToSlotId}' no longer exists."
-                );
-            }
-
-            if (targetSlot.Status != SlotStatus.Active ||
-                await _db.Boxes.AnyAsync(
-                    item => item.CurrentSlotId == request.ToSlotId,
-                    cancellationToken))
-            {
-                return await FailApplyAsync(
-                    "TARGET_SLOT_UNAVAILABLE",
-                    "Target slot is unavailable.",
-                    "The target slot is blocked or occupied."
-                );
-            }
-
-            var appliedAt = DateTimeOffset.UtcNow;
-
-            box.CurrentSlotId = request.ToSlotId;
-            box.Version++;
-            box.UpdatedAt = appliedAt;
-
-            warehouse.StateVersion++;
-            warehouse.UpdatedAt = appliedAt;
-
-            request.Status = OperationRequestStatus.Applied;
-            request.AppliedAt = appliedAt;
-
-            await _db.SaveChangesAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-
-            return Ok(OperationRequestMapper.ToResponse(request));
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            return CreateError(
-                StatusCodes.Status409Conflict,
-                "STATE_CONFLICT",
-                "Warehouse state changed concurrently.",
-                "Refresh the snapshot before trying again."
-            );
-        }
-        catch (DbUpdateException ex) when (
-            ex.InnerException is PostgresException pg &&
-            (pg.SqlState == "40001" || pg.SqlState == "23505"))
-        {
-            return CreateError(
-                StatusCodes.Status409Conflict,
-                "STATE_CONFLICT",
-                "Warehouse state changed concurrently.",
-                "Refresh the snapshot before trying again."
-            );
-        }
-        catch (PostgresException ex) when (
-            ex.SqlState == "40001" || ex.SqlState == "23505")
-        {
-            return CreateError(
-                StatusCodes.Status409Conflict,
-                "STATE_CONFLICT",
-                "Warehouse state changed concurrently.",
-                "Refresh the snapshot before trying again."
-            );
-        }
+        return CreateError(
+            error.StatusCode,
+            error.Code,
+            error.Title,
+            error.Detail
+        );
     }
 
     [HttpPost]
@@ -629,29 +489,40 @@ public sealed class OperationRequestsController : ControllerBase
             );
         }
 
-        if (request.OperationType != OperationType.Move)
+        var inbound = request.OperationType == OperationType.Inbound;
+        var outbound = request.OperationType == OperationType.Outbound;
+        if (!inbound && !outbound && request.OperationType != OperationType.Move)
         {
             return CreateError(
                 StatusCodes.Status400BadRequest,
                 "OPERATION_TYPE_NOT_SUPPORTED",
                 "Operation type is not supported yet.",
-                "The current contract prototype accepts Move requests only."
+                "Only Inbound, Move and Outbound requests are supported."
             );
         }
 
-        if (string.IsNullOrWhiteSpace(request.BoxId) ||
-            string.IsNullOrWhiteSpace(request.FromSlotId) ||
-            string.IsNullOrWhiteSpace(request.ToSlotId))
+        if ((!outbound && (string.IsNullOrWhiteSpace(request.ToSlotId) ||
+                           request.ToSlotId.Trim().Length > 32)) ||
+            (outbound && !string.IsNullOrWhiteSpace(request.ToSlotId)) ||
+            (!inbound && (string.IsNullOrWhiteSpace(request.BoxId) ||
+                          string.IsNullOrWhiteSpace(request.FromSlotId))) ||
+            (inbound && (string.IsNullOrWhiteSpace(request.DisplayName) ||
+                         request.DisplayName.Trim().Length > 200 ||
+                         string.IsNullOrWhiteSpace(request.Category) ||
+                         request.Category.Trim().Length > 100 ||
+                         request.Quantity is null or <= 0)))
         {
             return CreateError(
                 StatusCodes.Status400BadRequest,
                 "INVALID_OPERATION_REQUEST",
                 "Operation request is invalid.",
-                "Move requires boxId, fromSlotId and toSlotId."
+                inbound ? "Inbound requires a box name, category, positive quantity and target slot." 
+                    : outbound ? "Outbound requires boxId and fromSlotId without a target slot."
+                    : "Move requires boxId, fromSlotId and toSlotId."
             );
         }
 
-        if (string.Equals(
+        if (request.OperationType == OperationType.Move && string.Equals(
                 request.FromSlotId,
                 request.ToSlotId,
                 StringComparison.OrdinalIgnoreCase
@@ -675,6 +546,40 @@ public sealed class OperationRequestsController : ControllerBase
             );
         }
 
+        if (inbound || outbound)
+        {
+            var requestKey = Guid.Parse(request.IdempotencyKey);
+            var existing = await _db.OperationRequests.AsNoTracking()
+                .SingleOrDefaultAsync(item => item.RequestedBy == ActorId &&
+                                              item.IdempotencyKey == requestKey,
+                    cancellationToken);
+
+            if (existing is not null)
+            {
+                var sameDetails = inbound
+                    ? existing.DisplayName == request.DisplayName!.Trim() &&
+                      existing.Category == request.Category!.Trim() &&
+                      existing.Quantity == request.Quantity &&
+                      existing.ToSlotId == request.ToSlotId!.Trim().ToUpperInvariant()
+                    : existing.BoxId == request.BoxId!.Trim().ToUpperInvariant() &&
+                      existing.FromSlotId == request.FromSlotId!.Trim().ToUpperInvariant();
+
+                if (existing.OperationType == request.OperationType &&
+                    existing.WarehouseId == WarehouseId &&
+                    existing.Reason == request.Reason &&
+                    sameDetails)
+                {
+                    return Ok(OperationRequestMapper.ToResponse(existing));
+                }
+
+                return CreateError(
+                    StatusCodes.Status409Conflict,
+                    "REQUEST_CONFLICT",
+                    "Idempotency key was already used.",
+                    "The same key cannot be used for a different request.");
+            }
+        }
+
         var warehouse = await _db.Warehouses
             .AsNoTracking()
             .SingleOrDefaultAsync(
@@ -691,97 +596,106 @@ public sealed class OperationRequestsController : ControllerBase
             );
         }
 
-        var boxId = request.BoxId.Trim().ToUpperInvariant();
-        var fromSlotId = request.FromSlotId!.Trim().ToUpperInvariant();
+        // The request UUID gives inbound boxes a stable, server-generated ID.
+        var boxId = inbound
+            ? $"BOX-{Guid.Parse(request.IdempotencyKey):N}"[..32].ToUpperInvariant()
+            : request.BoxId!.Trim().ToUpperInvariant();
+        var fromSlotId = inbound ? null : request.FromSlotId!.Trim().ToUpperInvariant();
 
-        var box = await _db.Boxes
-            .AsNoTracking()
-            .SingleOrDefaultAsync(
-                item => item.BoxId == boxId &&
-                        item.WarehouseId == WarehouseId,
-                cancellationToken);
-
-        if (box is null)
+        if (!inbound)
         {
-            return CreateError(
-                StatusCodes.Status404NotFound,
-                "BOX_NOT_FOUND",
-                "Box not found.",
-                $"Box '{boxId}' was not found."
-            );
+            var box = await _db.Boxes
+                .AsNoTracking()
+                .SingleOrDefaultAsync(
+                    item => item.BoxId == boxId &&
+                            item.WarehouseId == WarehouseId,
+                    cancellationToken);
+            if (box is null)
+            {
+                return CreateError(
+                    StatusCodes.Status404NotFound,
+                    "BOX_NOT_FOUND",
+                    "Box not found.",
+                    $"Box '{boxId}' was not found."
+                );
+            }
+            if (box.Status != BoxStatus.Stored || !string.Equals(
+                    box.CurrentSlotId,
+                    fromSlotId,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                return CreateError(
+                    StatusCodes.Status409Conflict,
+                    "SOURCE_SLOT_CHANGED",
+                    "Box location has changed.",
+                    $"Box '{boxId}' is currently in '{box.CurrentSlotId}'."
+                );
+            }
         }
 
-        if (!string.Equals(
-                box.CurrentSlotId,
-                fromSlotId,
-                StringComparison.OrdinalIgnoreCase))
+        var toSlotId = outbound ? null : request.ToSlotId!.Trim().ToUpperInvariant();
+
+        if (!outbound)
         {
-            return CreateError(
-                StatusCodes.Status409Conflict,
-                "SOURCE_SLOT_CHANGED",
-                "Box location has changed.",
-                $"Box '{boxId}' is currently in '{box.CurrentSlotId}'."
-            );
-        }
+            var targetSlot = await _db.Slots
+                .AsNoTracking()
+                .SingleOrDefaultAsync(
+                    slot => slot.SlotId == toSlotId && _db.Racks.Any(rack => rack.RackId == slot.RackId && _db.WarehouseGroups.Any(group => group.GroupId == rack.GroupId && group.WarehouseId == WarehouseId)),
+                    cancellationToken);
 
-        var toSlotId = request.ToSlotId!.Trim().ToUpperInvariant();
+            if (targetSlot is null)
+            {
+                return CreateError(
+                    StatusCodes.Status404NotFound,
+                    "SLOT_NOT_FOUND",
+                    "Target slot not found.",
+                    $"Slot '{toSlotId}' was not found."
+                );
+            }
 
-        var targetSlot = await _db.Slots
-            .AsNoTracking()
-            .SingleOrDefaultAsync(
-                slot => slot.SlotId == toSlotId,
-                cancellationToken);
+            if (targetSlot.Status != SlotStatus.Active)
+            {
+                return CreateError(
+                    StatusCodes.Status409Conflict,
+                    "SLOT_UNAVAILABLE",
+                    "Target slot is unavailable.",
+                    $"Slot '{toSlotId}' is not active."
+                );
+            }
 
-        if (targetSlot is null)
-        {
-            return CreateError(
-                StatusCodes.Status404NotFound,
-                "SLOT_NOT_FOUND",
-                "Target slot not found.",
-                $"Slot '{toSlotId}' was not found."
-            );
-        }
-
-        if (targetSlot.Status != SlotStatus.Active)
-        {
-            return CreateError(
-                StatusCodes.Status409Conflict,
-                "SLOT_UNAVAILABLE",
-                "Target slot is unavailable.",
-                $"Slot '{toSlotId}' is not active."
-            );
-        }
-
-        if (await _db.Boxes.AnyAsync(
-                item => item.CurrentSlotId == toSlotId,
-                cancellationToken))
-        {
-            return CreateError(
-                StatusCodes.Status409Conflict,
-                "SLOT_OCCUPIED",
-                "Target slot is occupied.",
-                $"Slot '{toSlotId}' already contains a box."
-            );
+            if (await _db.Boxes.AnyAsync(
+                    item => item.CurrentSlotId == toSlotId,
+                    cancellationToken))
+            {
+                return CreateError(
+                    StatusCodes.Status409Conflict,
+                    "SLOT_OCCUPIED",
+                    "Target slot is occupied.",
+                    $"Slot '{toSlotId}' already contains a box."
+                );
+            }
         }
 
         var response = new OperationRequestResponse(
             $"REQ-{Guid.NewGuid():N}".ToUpperInvariant(),
             WarehouseId,
-            OperationType.Move,
-            request.BoxId.Trim().ToUpperInvariant(),
-            request.FromSlotId.Trim().ToUpperInvariant(),
-            request.ToSlotId.Trim().ToUpperInvariant(),
-            null,
+            request.OperationType,
+            boxId,
+            fromSlotId,
+            toSlotId,
+            inbound ? request.DisplayName!.Trim() : null,
             request.Description,
             request.Reason,
-            "EMPLOYEE-001",
+            ActorId,
             null,
             OperationRequestStatus.PendingApproval,
             null,
             DateTimeOffset.UtcNow,
             null,
             null,
-            request.ExpectedWarehouseVersion
+            request.ExpectedWarehouseVersion,
+            Quantity: inbound ? request.Quantity : null,
+            Category: inbound ? request.Category!.Trim() : null
         );
 
         var persistedRequest = new OperationRequest
@@ -792,7 +706,9 @@ public sealed class OperationRequestsController : ControllerBase
             BoxId = response.BoxId,
             FromSlotId = response.FromSlotId,
             ToSlotId = response.ToSlotId,
-            Quantity = null, // Move 按整箱处理
+            Quantity = response.Quantity,
+            DisplayName = response.DisplayName,
+            Category = response.Category,
             Description = response.Description,
             Reason = response.Reason,
             RequestedBy = response.RequestedBy,

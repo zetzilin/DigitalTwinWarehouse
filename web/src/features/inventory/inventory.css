@@ -1,0 +1,229 @@
+.inventory-window {
+  width: min(420px, calc(100% - 56px));
+  height: min(640px, calc(100% - 56px));
+}
+
+.inventory-toolbar {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.inventory-field {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.inventory-field input,
+.inventory-field select {
+  min-width: 0;
+  width: 100%;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--text);
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+}
+
+.inventory-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 18px;
+}
+
+.inventory-error {
+  margin: 0 0 14px;
+  color: var(--danger);
+  font-size: 12px;
+}
+
+.inventory-results {
+  display: grid;
+  gap: 10px;
+}
+
+.inventory-result-count {
+  margin: 0 0 2px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.inventory-box {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.inventory-box-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 12px;
+  padding: 13px 14px;
+  color: var(--text);
+  background: #fff;
+  text-align: left;
+}
+
+.inventory-box-heading:hover {
+  background: var(--accent-soft);
+}
+
+.inventory-box-heading-main {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+
+.inventory-box-heading-main > strong {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inventory-box-heading-main > span {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.inventory-expand-icon {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.inventory-box-details {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  padding: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.inventory-box-details p {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  margin: 0;
+}
+
+.inventory-box-details span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.inventory-box-details strong {
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.inventory-box-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+}
+
+.inventory-box-actions button {
+  padding: 8px 14px;
+  border-radius: 8px;
+  color: #fff;
+  background: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.inventory-box-actions button:hover {
+  background: #0b7e74;
+}
+
+.inventory-box-actions .inventory-move-button {
+  border: 1px solid var(--line-strong);
+  color: var(--accent);
+  background: #fff;
+}
+
+.inventory-box-actions .inventory-move-button:hover {
+  background: var(--accent-soft);
+}
+
+.inventory-box-actions .inventory-view-cancel {
+  background: var(--danger);
+}
+
+.inventory-box-actions .inventory-view-cancel:hover {
+  background: #be123c;
+}
+
+.inventory-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex-shrink: 0;
+  gap: 10px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+  background: rgba(248, 251, 252, 0.88);
+}
+
+.inventory-summary > div {
+  display: grid;
+  gap: 5px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.inventory-summary span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.inventory-summary strong {
+  font-size: 18px;
+}
+
+.inventory-empty {
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+
+.inventory-outbound-form {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.inventory-outbound-form p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.inventory-outbound-form [role="alert"] {
+  color: var(--danger);
+}

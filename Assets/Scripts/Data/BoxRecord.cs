@@ -9,6 +9,23 @@ public sealed class BoxRecord
     [SerializeField] private string displayName;
     [SerializeField] private string status = "Stored";
 
+    public BoxRecord()
+    {
+    }
+
+    public BoxRecord(
+        string boxId,
+        string slotId,
+        string displayName,
+        string status
+    )
+    {
+        this.boxId = boxId;
+        this.slotId = slotId;
+        this.displayName = displayName;
+        this.status = status;
+    }
+
     public string BoxId => boxId;
     public string SlotId => slotId;
     public string DisplayName => displayName;

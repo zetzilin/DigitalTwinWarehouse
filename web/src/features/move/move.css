@@ -1,0 +1,121 @@
+.move-picker-window {
+  width: min(380px, calc(100% - 56px));
+}
+
+.move-picker {
+  display: grid;
+  gap: 18px;
+}
+
+.move-picker-source,
+.move-picker-target {
+  display: grid;
+  gap: 7px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.move-picker-source span,
+.move-picker-target span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.move-picker h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.move-picker-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.move-picker-grid label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.move-picker-grid select,
+.inbound-fields input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--text);
+  background: #fff;
+  font: inherit;
+}
+
+.move-picker-grid select:disabled {
+  background: #f1f5f7;
+}
+
+.move-picker-target em {
+  color: var(--accent);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.move-picker-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.move-picker-footer button {
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  font-weight: 700;
+}
+
+.move-picker-footer button:last-child {
+  border-color: var(--accent);
+  color: #fff;
+  background: var(--accent);
+}
+
+.move-picker-footer button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 650px) {
+  .move-picker-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.move-reason-field {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.move-reason-field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--text);
+  background: #fff;
+  font: inherit;
+  resize: vertical;
+}
+
+.move-review-reason {
+  margin: 0;
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,53 @@
+.session-page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #f0f6f7;
+}
+
+.session-form {
+  width: min(100%, 360px);
+  display: grid;
+  gap: 16px;
+  padding: 26px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+}
+
+.session-form h1,
+.session-form p {
+  margin: 0;
+}
+
+.session-form label {
+  display: grid;
+  gap: 6px;
+}
+
+.session-form input {
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.session-form button,
+.session-logout {
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: white;
+}
+
+.session-form [role="alert"],
+.sidebar-footer [role="alert"] {
+  color: var(--danger);
+}
+
+.sidebar-footer .session-id {
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+

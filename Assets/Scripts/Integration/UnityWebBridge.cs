@@ -27,6 +27,67 @@ public sealed class UnityWebBridge : MonoBehaviour
         "G3-R05-L03-P03";
 #endif
 
+    public void FocusBox(string boxId)
+    {
+        WarehouseSpatialNavigator navigator =
+            FindFirstObjectByType<WarehouseSpatialNavigator>();
+
+        if (navigator == null)
+        {
+            Debug.LogError("WarehouseSpatialNavigator was not found.", this);
+            return;
+        }
+
+        if (!navigator.TryNavigateToTarget(boxId))
+        {
+            Debug.LogWarning($"Could not focus box: {boxId}", this);
+        }
+    }
+
+    public async void RefreshWarehouseState()
+    {
+        WarehouseStateController stateController =
+            FindFirstObjectByType<WarehouseStateController>();
+
+        if (stateController == null)
+        {
+            Debug.LogError("WarehouseStateController was not found.", this);
+            return;
+        }
+
+        try
+        {
+            await stateController.RefreshAsync();
+        }
+        catch (System.OperationCanceledException)
+        {
+            // Scene was closed.
+        }
+        catch (System.Exception exception)
+        {
+            Debug.LogException(exception, this);
+        }
+    }
+
+    public void ReturnToOverview()
+    {
+        WarehouseCameraController cameraController =
+            FindFirstObjectByType<WarehouseCameraController>();
+
+        if (cameraController == null)
+        {
+            Debug.LogError("WarehouseCameraController was not found.", this);
+            return;
+        }
+
+        cameraController.ReturnToOverview();
+
+        WarehouseSelectionService selectionService =
+            FindFirstObjectByType<WarehouseSelectionService>();
+
+        selectionService?.ClearSelection();
+    }
+
     public void BeginMoveSelection(string boxId)
     {
         if (!ValidateConfiguration())
@@ -136,6 +197,11 @@ public sealed class UnityWebBridge : MonoBehaviour
     }
 
 #if UNITY_EDITOR
+    [ContextMenu("Web Bridge/Test Focus Box")]
+    private void TestFocusBox()
+    {
+        FocusBox(editorTestBoxId);
+    }
     [ContextMenu("Web Bridge/Test Begin")]
     private void TestBegin()
     {

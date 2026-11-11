@@ -2341,6 +2341,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 605609083}
+  - component: {fileID: 605609084}
   - component: {fileID: 605609082}
   m_Layer: 0
   m_Name: WarehouseData
@@ -2381,6 +2382,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &605609084
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 605609081}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5cf896eef29f96d40b371969b3ba4c1e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ApiWarehouseDataSource
 --- !u!1001 &664426337
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -5200,7 +5213,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WarehouseStateController
   registry: {fileID: 1978149957}
-  dataSourceBehaviour: {fileID: 605609082}
+  dataSourceBehaviour: {fileID: 605609084}
   boxPrefab: {fileID: 9010673710507257474, guid: 1719dda1907c0904c8ec1b570e0f4cac, type: 3}
 --- !u!4 &2119473194
 Transform:

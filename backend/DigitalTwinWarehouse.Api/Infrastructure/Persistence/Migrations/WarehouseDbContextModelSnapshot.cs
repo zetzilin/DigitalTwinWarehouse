@@ -22,6 +22,40 @@ namespace DigitalTwinWarehouse.Api.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("DigitalTwinWarehouse.Api.Domain.Accounts.WarehouseUser", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("password_hash");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("users", (string)null);
+                });
+
+            modelBuilder.Entity("DigitalTwinWarehouse.Api.Domain.Accounts.WarehouseUserRole", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("Role")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("role");
+
+                    b.HasKey("UserId", "Role");
+
+                    b.ToTable("user_roles", (string)null);
+                });
+
             modelBuilder.Entity("DigitalTwinWarehouse.Api.Domain.Operations.OperationRequest", b =>
                 {
                     b.Property<string>("RequestId")
@@ -38,6 +72,11 @@ namespace DigitalTwinWarehouse.Api.Infrastructure.Persistence.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
                         .HasColumnName("box_id");
+
+                    b.Property<string>("Category")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("category");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -144,6 +183,14 @@ namespace DigitalTwinWarehouse.Api.Infrastructure.Persistence.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
                         .HasColumnName("box_id");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasDefaultValue("Uncategorized")
+                        .HasColumnName("category");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -335,6 +382,15 @@ namespace DigitalTwinWarehouse.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("warehouse_groups", (string)null);
                 });
 
+            modelBuilder.Entity("DigitalTwinWarehouse.Api.Domain.Accounts.WarehouseUserRole", b =>
+                {
+                    b.HasOne("DigitalTwinWarehouse.Api.Domain.Accounts.WarehouseUser", null)
+                        .WithMany("Roles")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("DigitalTwinWarehouse.Api.Domain.Operations.OperationRequest", b =>
                 {
                     b.HasOne("DigitalTwinWarehouse.Api.Domain.Warehouses.Slot", null)
@@ -393,6 +449,11 @@ namespace DigitalTwinWarehouse.Api.Infrastructure.Persistence.Migrations
                         .HasForeignKey("WarehouseId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("DigitalTwinWarehouse.Api.Domain.Accounts.WarehouseUser", b =>
+                {
+                    b.Navigation("Roles");
                 });
 #pragma warning restore 612, 618
         }

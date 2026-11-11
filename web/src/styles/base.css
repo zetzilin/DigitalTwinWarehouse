@@ -1,0 +1,17 @@
+:root {
+  --sidebar-width: 92px;
+  --topbar-height: 64px;
+  --panel: rgba(255, 255, 255, 0.94);
+  --panel-soft: rgba(255, 255, 255, 0.78);
+  --line: rgba(43, 67, 86, 0.13);
+  --line-strong: rgba(13, 148, 136, 0.3);
+  --muted: #647789;
+  --text: #172635;
+  --accent: #0f988c;
+  --accent-soft: rgba(15, 152, 140, 0.1);
+  --danger: #e11d48;
+}
+
+button {
+  border: 0;
+}

@@ -27,7 +27,8 @@ public static class OperationRequestMapper
             request.AppliedAt,
             request.ExpectedWarehouseVersion,
             request.Quantity,
-            request.FailureReason
+            request.FailureReason,
+            request.Category
         );
     }
 }

@@ -1,0 +1,23 @@
+.history-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.history-tab {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  background: #fff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.history-tab-active {
+  border-color: var(--line-strong);
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 700;
+}

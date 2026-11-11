@@ -5,6 +5,7 @@ using DigitalTwinWarehouse.Api.Services.Operations;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using DigitalTwinWarehouse.Api.Domain.Operations;
+using DigitalTwinWarehouse.Api.Domain.Warehouses;
 
 namespace DigitalTwinWarehouse.Api.Controllers;
 
@@ -61,12 +62,42 @@ public sealed class WarehouseSnapshotsController : ControllerBase
 
         var boxes = storedBoxes
             .Select(box => new WarehouseBoxResponse(
-                box.BoxId,
-                box.CurrentSlotId,
-                box.DisplayName,
-                box.Status.ToString(),
-                box.Quantity))
+            box.BoxId,
+            box.CurrentSlotId,
+            box.DisplayName,
+            box.Category,
+            box.Status.ToString(),
+            box.Quantity,
+            box.CreatedAt))
             .ToArray();
+        
+        var warehouseSlots = await (
+            from slot in _db.Slots.AsNoTracking()
+            join rack in _db.Racks.AsNoTracking()
+                on slot.RackId equals rack.RackId
+            join warehouseGroup in _db.WarehouseGroups.AsNoTracking()
+                on rack.GroupId equals warehouseGroup.GroupId
+            where warehouseGroup.WarehouseId == WarehouseId
+            select new { slot.SlotId, slot.Status }
+        ).ToListAsync(cancellationToken);
+
+        var occupiedSlotIds = storedBoxes
+            .Where(box => box.CurrentSlotId is not null)
+            .Select(box => box.CurrentSlotId!)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var occupiedSlots = warehouseSlots.Count(
+            slot => occupiedSlotIds.Contains(slot.SlotId));
+
+        var blockedEmptySlots = warehouseSlots.Count(
+            slot => slot.Status == SlotStatus.Blocked &&
+                    !occupiedSlotIds.Contains(slot.SlotId));
+
+        var slotSummary = new WarehouseSlotSummaryResponse(
+            warehouseSlots.Count,
+            occupiedSlots,
+            warehouseSlots.Count - occupiedSlots - blockedEmptySlots,
+            blockedEmptySlots);
 
         var pendingEntities = await _db.OperationRequests
             .AsNoTracking()
@@ -84,6 +115,7 @@ public sealed class WarehouseSnapshotsController : ControllerBase
             warehouse.StateVersion,
             DateTimeOffset.UtcNow,
             boxes,
-            pendingOperations));
+            pendingOperations,
+            slotSummary));
     }
 }

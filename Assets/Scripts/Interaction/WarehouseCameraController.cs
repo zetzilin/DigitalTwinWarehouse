@@ -347,6 +347,24 @@ public sealed class WarehouseCameraController : MonoBehaviour
         Component focusTarget
     )
     {
+        if (focusTarget is ShelfGroupInfo || focusTarget is RackIdentity)
+        {
+            Renderer[] renderers =
+                focusTarget.GetComponentsInChildren<Renderer>();
+
+            if (renderers.Length > 0)
+            {
+                Bounds combined = renderers[0].bounds;
+
+                for (int index = 1; index < renderers.Length; index++)
+                {
+                    combined.Encapsulate(renderers[index].bounds);
+                }
+
+                return combined;
+            }
+        }
+
         Collider targetCollider =
             focusTarget.GetComponent<Collider>();
 
@@ -391,6 +409,12 @@ public sealed class WarehouseCameraController : MonoBehaviour
         distanceVelocity = 0f;
         yawVelocity = 0f;
         pitchVelocity = 0f;
+    }
+
+    public void ReturnToOverview()
+    {
+        ResetFocus();
+        ApplyCameraTransform();
     }
 
     private void ResetFocus()
