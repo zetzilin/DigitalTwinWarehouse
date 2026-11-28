@@ -51,3 +51,9 @@
   text-align: center;
 }
 
+
+.session-form h1,
+.session-form label,
+.session-form input {
+  color: #000;
+}

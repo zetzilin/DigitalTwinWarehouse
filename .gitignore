@@ -45,3 +45,17 @@ sysinfo.txt
 [Bb]in/
 # The ASP.NET Core project file is source, not a Unity-generated project file.
 !/backend/DigitalTwinWarehouse.Api/DigitalTwinWarehouse.Api.csproj
+
+# Local credentials, production configuration and database exports
+.env
+.env.*
+!.env.example
+appsettings.Production.json
+appsettings.Local.json
+secrets.json
+*.pem
+*.key
+*.pfx
+*.p12
+*.dump
+*.backup

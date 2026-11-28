@@ -438,7 +438,7 @@ function App({ user, onLogout, onSessionExpired, logoutBusy, sessionError }: App
           <iframe
             ref={unityFrameRef}
             className="unity-frame"
-            src="/unity/index.html"
+            src={`${import.meta.env.BASE_URL}unity/index.html`}
             title="Warehouse 3D view"
             allowFullScreen
           />
